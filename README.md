@@ -1,9 +1,6 @@
-# Student_Admission_Management_System_Using_Angular
-🎓✨ Smart Student Admission Management System built with Angular! Effortlessly manage admissions, validate eligibility, calculate fees 💰, and generate PDF reports 📄. Features secure admin login 🔐, search &amp; filters 🔍, sorting 📊, and seamless API integration 🚀 for a smooth experience.
 # 🎓✨ Student Admission Management System (Angular)
 
-A smart and modern **Student Admission Management System** built with **Angular** to simplify and automate the admission process.
-
+🎓✨ Smart Student Admission Management System built with Angular! Effortlessly manage admissions, validate eligibility, calculate fees 💰, and generate PDF reports 📄. Features secure admin login 🔐, search &amp; filters 🔍, sorting 📊, and seamless API integration 🚀 for a smooth experience.
 Effortlessly manage student records, validate eligibility, calculate fees 💰, and generate PDF reports 📄 — all in one place.
 
 ---
