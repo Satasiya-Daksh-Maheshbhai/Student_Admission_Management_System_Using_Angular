@@ -87,7 +87,7 @@ ng serve
 npm start
 
 ```
-# 👨‍💻 Author
+## 👨‍💻 Author
 
 ## Daksh
 
