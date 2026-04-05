@@ -1,0 +1,585 @@
+﻿<div class="app-bg">
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+
+  <div class="shell" *ngIf="!isLoggedIn; else dashboardView">
+    <div class="login-card">
+      <h1>{{ appTitle }}</h1>
+      <p class="subtitle">Premium admission portal for 12th, Diploma, and D2D students.</p>
+
+      <form (ngSubmit)="onLogin()" class="form-grid">
+        <label>
+          Username
+          <input
+            type="text"
+            name="loginUsername"
+            [(ngModel)]="loginUsername"
+            placeholder="Enter username"
+            required
+          />
+        </label>
+
+        <label>
+          Password
+          <input
+            type="password"
+            name="loginPassword"
+            [(ngModel)]="loginPassword"
+            placeholder="Enter password"
+            required
+          />
+        </label>
+
+        <button type="submit" class="btn primary" [disabled]="loginAttempts >= maxLoginAttempts">
+          
+          <span>Login</span>
+        </button>
+      </form>
+
+      <p class="hint">Demo credentials: <strong>admin</strong> / <strong>admin123</strong></p>
+      <p class="error" *ngIf="loginError">{{ loginError }}</p>
+      <p class="hint" *ngIf="loginAttempts < maxLoginAttempts">
+        Remaining attempts: {{ maxLoginAttempts - loginAttempts }}
+      </p>
+    </div>
+  </div>
+
+  <ng-template #dashboardView>
+    <div class="shell dashboard-shell">
+      <header class="topbar">
+        <div>
+          <h1>{{ appTitle }}</h1>
+          <p>Manage admissions by marks, branch, and fee rules.</p>
+        </div>
+        <div class="inline-row">
+          <button class="btn ghost" (click)="syncStudentsFromFile(true)">Refresh File Data</button>
+          <button class="btn ghost" (click)="logout()">Logout</button>
+        </div>
+      </header>
+
+      <p class="success" *ngIf="storageStatusType === 'success'">{{ storageStatus }}</p>
+      <p class="error" *ngIf="storageStatusType === 'error'">{{ storageStatus }}</p>
+
+      <section class="menu-grid">
+        <button
+          *ngFor="let option of menuOptions"
+          class="menu-btn"
+          [class.active]="activeOption === option.key"
+          (click)="setActiveOption(option.key)"
+        >
+          {{ option.label }}
+        </button>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'ADD'">
+        <h2>Add Student</h2>
+
+        <form (ngSubmit)="submitAddStudent()" class="form-grid two-col">
+          <label>
+            Student ID
+            <input type="text" name="studentId" [(ngModel)]="studentForm.studentId" required />
+          </label>
+
+          <label>
+            Student Name
+            <input type="text" name="studentName" [(ngModel)]="studentForm.studentName" required />
+          </label>
+
+          <label>
+            Gender
+            <select name="gender" [(ngModel)]="studentForm.gender">
+              <option *ngFor="let gender of genders" [ngValue]="gender">{{ gender }}</option>
+            </select>
+          </label>
+
+          <label>
+            Student Caste
+            <select name="caste" [(ngModel)]="studentForm.caste">
+              <option *ngFor="let caste of castes" [ngValue]="caste">{{ caste }}</option>
+            </select>
+          </label>
+
+          <label>
+            Freeship Card
+            <select name="freeshipCard" [(ngModel)]="studentForm.freeshipCard">
+              <option *ngFor="let option of freeshipOptions" [ngValue]="option">{{ option }}</option>
+            </select>
+          </label>
+
+          <label>
+            Program Type
+            <select name="programType" [(ngModel)]="studentForm.programType" (ngModelChange)="onAddProgramChange()">
+              <option *ngFor="let programType of programTypes" [ngValue]="programType">{{ programType }}</option>
+            </select>
+          </label>
+
+          <label *ngIf="studentForm.programType === 'Degree'">
+            12th Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="twelfthPercentage"
+              [(ngModel)]="studentForm.twelfthPercentage"
+              required
+            />
+          </label>
+
+          <label *ngIf="studentForm.programType !== 'Degree'">
+            10th Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="tenthPercentage"
+              [(ngModel)]="studentForm.tenthPercentage"
+              required
+            />
+          </label>
+
+          <label *ngIf="studentForm.programType === 'D2D'">
+            Diploma Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="diplomaPercentage"
+              [(ngModel)]="studentForm.diplomaPercentage"
+              required
+            />
+          </label>
+
+          <label>
+            Branch
+            <select name="branch" [(ngModel)]="studentForm.branch">
+              <option *ngFor="let branch of getBranchesByProgram(studentForm.programType)" [ngValue]="branch">
+                {{ branch }}
+              </option>
+            </select>
+          </label>
+
+          <button type="submit" class="btn primary">
+            
+            <span>Add Student</span>
+          </button>
+        </form>
+
+        <p class="success" *ngIf="addStatusType === 'success'">{{ addStatusMessage }}</p>
+        <p class="error" *ngIf="addStatusType === 'error'">{{ addStatusMessage }}</p>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'VIEW'">
+        <h2>View Students</h2>
+        <div class="inline-row">
+          <button class="btn primary" (click)="downloadAllStudentsPdf()" [disabled]="students.length === 0">
+            Download All Students PDF
+          </button>
+        </div>
+        <p *ngIf="students.length === 0" class="hint">No students added yet.</p>
+        <div class="table-wrap" *ngIf="students.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Caste</th>
+                <th>Freeship</th>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Marks</th>
+                <th>Fee</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of students">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.gender }}</td>
+                <td>{{ student.caste }}</td>
+                <td>{{ student.freeshipCard ? 'YES' : 'NO' }}</td>
+                <td>{{ student.programType }}</td>
+                <td>{{ student.branch }}</td>
+                <td>
+                  <span *ngIf="student.programType === 'Degree'">12th: {{ student.twelfthPercentage }}%</span>
+                  <span *ngIf="student.programType === 'Diploma'">10th: {{ student.tenthPercentage }}%</span>
+                  <span *ngIf="student.programType === 'D2D'">
+                    10th: {{ student.tenthPercentage }}%, Diploma: {{ student.diplomaPercentage }}%
+                  </span>
+                </td>
+                <td>{{ formatInr(student.fee) }}</td>
+                <td>
+                  <button class="btn ghost" (click)="downloadStudentPdf(student)">Download PDF</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'BRANCH'">
+        <h2>View Students by Branch</h2>
+        <label>
+          Select Branch
+          <select [(ngModel)]="branchFilter" name="branchFilter">
+            <option [ngValue]="''">-- Select Branch --</option>
+            <option *ngFor="let branch of getAllBranches()" [ngValue]="branch">{{ branch }}</option>
+          </select>
+        </label>
+
+        <div class="table-wrap" *ngIf="getStudentsByBranch().length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of getStudentsByBranch()">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.programType }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ formatInr(student.fee) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="hint" *ngIf="branchFilter && getStudentsByBranch().length === 0">No students found for this branch.</p>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'PROGRAM'">
+        <h2>View Students by Program Type</h2>
+        <label>
+          Select Program Type
+          <select [(ngModel)]="programFilter" name="programFilter">
+            <option *ngFor="let programType of programTypes" [ngValue]="programType">{{ programType }}</option>
+          </select>
+        </label>
+
+        <div class="table-wrap" *ngIf="getStudentsByProgramType().length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of getStudentsByProgramType()">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.programType }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ formatInr(student.fee) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="hint" *ngIf="getStudentsByProgramType().length === 0">No students in this program type.</p>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'DELETE'">
+        <h2>Delete Student</h2>
+        <div class="inline-row">
+          <input type="text" [(ngModel)]="deleteId" name="deleteId" placeholder="Enter Student ID" />
+          <button class="btn danger" (click)="deleteStudent()">Delete</button>
+        </div>
+        <p class="hint" *ngIf="deleteStatus">{{ deleteStatus }}</p>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'UPDATE'">
+        <h2>Update Student Information</h2>
+
+        <div class="inline-row" *ngIf="students.length > 0">
+          <select [(ngModel)]="updateId" name="updateId">
+            <option [ngValue]="''">-- Select Student ID --</option>
+            <option *ngFor="let student of students" [ngValue]="student.studentId">{{ student.studentId }}</option>
+          </select>
+          <button class="btn" (click)="loadStudentForUpdate()">Load</button>
+        </div>
+
+        <p class="hint" *ngIf="students.length === 0">No students available to update.</p>
+        <p class="hint" *ngIf="updateStatus">{{ updateStatus }}</p>
+
+        <form *ngIf="updateForm" (ngSubmit)="saveUpdatedStudent()" class="form-grid two-col">
+          <label>
+            Student ID
+            <input type="text" [ngModel]="updateForm.studentId" name="updateStudentId" readonly />
+          </label>
+
+          <label>
+            Student Name
+            <input type="text" [(ngModel)]="updateForm.studentName" name="updateStudentName" required />
+          </label>
+
+          <label>
+            Gender
+            <select name="updateGender" [(ngModel)]="updateForm.gender">
+              <option *ngFor="let gender of genders" [ngValue]="gender">{{ gender }}</option>
+            </select>
+          </label>
+
+          <label>
+            Student Caste
+            <select name="updateCaste" [(ngModel)]="updateForm.caste">
+              <option *ngFor="let caste of castes" [ngValue]="caste">{{ caste }}</option>
+            </select>
+          </label>
+
+          <label>
+            Freeship Card
+            <select name="updateFreeship" [(ngModel)]="updateForm.freeshipCard">
+              <option *ngFor="let option of freeshipOptions" [ngValue]="option">{{ option }}</option>
+            </select>
+          </label>
+
+          <label>
+            Program Type
+            <select name="updateProgram" [(ngModel)]="updateForm.programType" (ngModelChange)="onUpdateProgramChange()">
+              <option *ngFor="let programType of programTypes" [ngValue]="programType">{{ programType }}</option>
+            </select>
+          </label>
+
+          <label *ngIf="updateForm.programType === 'Degree'">
+            12th Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="updateTwelfth"
+              [(ngModel)]="updateForm.twelfthPercentage"
+              required
+            />
+          </label>
+
+          <label *ngIf="updateForm.programType !== 'Degree'">
+            10th Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="updateTenth"
+              [(ngModel)]="updateForm.tenthPercentage"
+              required
+            />
+          </label>
+
+          <label *ngIf="updateForm.programType === 'D2D'">
+            Diploma Percentage
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              name="updateDiploma"
+              [(ngModel)]="updateForm.diplomaPercentage"
+              required
+            />
+          </label>
+
+          <label>
+            Branch
+            <select name="updateBranch" [(ngModel)]="updateForm.branch">
+              <option *ngFor="let branch of getBranchesByProgram(updateForm.programType)" [ngValue]="branch">
+                {{ branch }}
+              </option>
+            </select>
+          </label>
+
+          <button type="submit" class="btn primary">Save Update</button>
+        </form>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'SEARCH'">
+        <h2>Search for a Student</h2>
+
+        <div class="inline-row">
+          <select [(ngModel)]="searchMode" name="searchMode">
+            <option [ngValue]="'ID'">Search by ID</option>
+            <option [ngValue]="'NAME'">Search by Name</option>
+          </select>
+
+          <input
+            type="text"
+            [(ngModel)]="searchTerm"
+            name="searchTerm"
+            [placeholder]="searchMode === 'ID' ? 'Enter Student ID' : 'Enter Student Name'"
+          />
+
+          <button class="btn primary" (click)="searchStudents()">
+            
+            <span>Search</span>
+          </button>
+        </div>
+
+        <p class="hint" *ngIf="didSearch && searchResults.length === 0">No students found.</p>
+
+        <div class="table-wrap" *ngIf="searchResults.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Fee</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of searchResults">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.programType }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ formatInr(student.fee) }}</td>
+                <td>
+                  <button class="btn ghost" (click)="downloadStudentPdf(student)">Download PDF</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'COUNT'">
+        <h2>Count Total Students</h2>
+        <div class="metric-card">
+          <span>Total Students</span>
+          <strong>{{ students.length }}</strong>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'LIST_BRANCHES'">
+        <h2>List All Branches</h2>
+
+        <div class="branch-columns">
+          <article class="branch-card" *ngFor="let catalog of branchCatalog">
+            <h3>{{ catalog.program }} Branches</h3>
+            <ul>
+              <li *ngFor="let branch of catalog.branches">{{ branch }}</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'SORT'">
+        <h2>Sort Students</h2>
+
+        <div class="inline-row">
+          <select [(ngModel)]="sortField" name="sortField">
+            <option *ngFor="let field of sortFields" [ngValue]="field">{{ field }}</option>
+          </select>
+
+          <select [(ngModel)]="sortDirection" name="sortDirection">
+            <option [ngValue]="'asc'">Ascending</option>
+            <option [ngValue]="'desc'">Descending</option>
+          </select>
+        </div>
+
+        <p *ngIf="students.length === 0" class="hint">No students to sort.</p>
+        <div class="table-wrap" *ngIf="students.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Branch</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of getSortedStudents()">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ formatInr(student.fee) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'FEES'">
+        <h2>View Branch Fees</h2>
+        <p class="hint">Special rule: SC/ST + Freeship Card = {{ formatInr(6000) }}.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Minimum Required Marks</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of feeCatalog">
+                <td>{{ item.program }}</td>
+                <td>{{ item.branch }}</td>
+                <td>{{ item.criteria }}</td>
+                <td>{{ formatInr(item.fee) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" *ngIf="activeOption === 'CASTE_SEARCH'">
+        <h2>Search Student by Caste</h2>
+
+        <label>
+          Select Caste
+          <select [(ngModel)]="casteFilter" name="casteFilter">
+            <option *ngFor="let caste of castes" [ngValue]="caste">{{ caste }}</option>
+          </select>
+        </label>
+
+        <p class="hint" *ngIf="getStudentsByCaste().length === 0">No students found in this caste.</p>
+
+        <div class="table-wrap" *ngIf="getStudentsByCaste().length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Caste</th>
+                <th>Program</th>
+                <th>Branch</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let student of getStudentsByCaste()">
+                <td>{{ student.studentId }}</td>
+                <td>{{ student.studentName }}</td>
+                <td>{{ student.caste }}</td>
+                <td>{{ student.programType }}</td>
+                <td>{{ student.branch }}</td>
+                <td>{{ formatInr(student.fee) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </ng-template>
+</div>
+

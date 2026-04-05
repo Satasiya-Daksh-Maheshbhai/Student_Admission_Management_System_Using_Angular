@@ -1,0 +1,44 @@
+[
+  {
+    "studentId": "1",
+    "studentName": "SOLANKI ABHAY HAKMABHAI",
+    "gender": "Male",
+    "caste": "ST",
+    "freeshipCard": false,
+    "programType": "Degree",
+    "twelfthPercentage": 80.56,
+    "tenthPercentage": null,
+    "diplomaPercentage": null,
+    "branch": "Information Technology",
+    "minimumCriteria": "12th >= 75%",
+    "fee": 70000
+  },
+  {
+    "studentId": "2",
+    "studentName": "NADIA NIHAR RAJESHBHAI",
+    "gender": "Male",
+    "caste": "SC",
+    "freeshipCard": false,
+    "programType": "Diploma",
+    "twelfthPercentage": null,
+    "tenthPercentage": 89.76,
+    "diplomaPercentage": null,
+    "branch": "Diploma Computer Engineering",
+    "minimumCriteria": "10th >= 82%",
+    "fee": 42500
+  },
+  {
+    "studentId": "3",
+    "studentName": "RAO BHUPENDRA DINESHBHAI",
+    "gender": "Male",
+    "caste": "GEN",
+    "freeshipCard": false,
+    "programType": "D2D",
+    "twelfthPercentage": null,
+    "tenthPercentage": 71.56,
+    "diplomaPercentage": 76.45,
+    "branch": "Computer Engineering",
+    "minimumCriteria": "Diploma >= 75%, 10th >= 70%",
+    "fee": 70000
+  }
+]
